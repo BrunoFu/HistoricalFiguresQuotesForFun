@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quote Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 2rem;
+            background-color: #f4f4f8;
+            color: #333;
+        }
+        main {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            margin-top: 0;
+        }
+        blockquote {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            margin: 1.5rem 0;
+            position: relative;
+        }
+        blockquote::before {
+            content: '\201C';
+            font-size: 3rem;
+            position: absolute;
+            left: -1rem;
+            top: -1rem;
+            color: #bbb;
+        }
+        cite {
+            display: block;
+            margin-top: 0.5rem;
+            font-style: normal;
+            text-align: right;
+            color: #666;
+        }
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            background-color: #4f46e5;
+            color: #fff;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        button:hover {
+            background-color: #4338ca;
+        }
+        form {
+            margin-top: 2rem;
+            display: grid;
+            gap: 0.75rem;
+        }
+        label span {
+            display: block;
+            margin-bottom: 0.25rem;
+            font-weight: bold;
+        }
+        input, textarea {
+            padding: 0.75rem;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 1rem;
+        }
+        .toast {
+            display: none;
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 6px;
+        }
+        .toast.success {
+            display: block;
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .toast.error {
+            display: block;
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Quote Generator</h1>
+        <p>Click the button to fetch a random quote or add your own to the pool.</p>
+
+        <blockquote id="quote" aria-live="polite"></blockquote>
+        <cite id="author"></cite>
+        <button id="random-btn">Show me another quote</button>
+
+        <form id="add-form">
+            <h2>Add a quote</h2>
+            <label>
+                <span>Quote</span>
+                <textarea name="text" rows="3" required></textarea>
+            </label>
+            <label>
+                <span>Author</span>
+                <input name="author" placeholder="Unknown" />
+            </label>
+            <button type="submit">Save quote</button>
+            <p id="form-toast" class="toast" role="status"></p>
+        </form>
+    </main>
+
+    <script>
+        const quoteEl = document.getElementById("quote");
+        const authorEl = document.getElementById("author");
+        const randomBtn = document.getElementById("random-btn");
+        const form = document.getElementById("add-form");
+        const toast = document.getElementById("form-toast");
+
+        async function showRandomQuote() {
+            try {
+                const response = await fetch("/api/quotes/random");
+                if (!response.ok) {
+                    throw new Error("Failed to fetch quote");
+                }
+                const data = await response.json();
+                quoteEl.textContent = data.text;
+                authorEl.textContent = data.author ? `- ${data.author}` : "";
+            } catch (error) {
+                quoteEl.textContent = "We could not load a quote at this time.";
+                authorEl.textContent = "";
+            }
+        }
+
+        async function submitQuote(event) {
+            event.preventDefault();
+            const formData = new FormData(form);
+            const payload = {
+                text: formData.get("text"),
+                author: formData.get("author") || "Unknown",
+            };
+
+            try {
+                const response = await fetch("/api/quotes", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to save quote");
+                }
+
+                form.reset();
+                toast.textContent = "Quote added!";
+                toast.className = "toast success";
+                showRandomQuote();
+            } catch (error) {
+                toast.textContent = "Could not add quote.";
+                toast.className = "toast error";
+            }
+        }
+
+        randomBtn.addEventListener("click", showRandomQuote);
+        form.addEventListener("submit", submitQuote);
+
+        showRandomQuote();
+    </script>
+</body>
+</html>
